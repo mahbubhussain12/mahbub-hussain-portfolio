@@ -106,6 +106,7 @@ function App() {
   const [dark, setDark] = useState(true);
   const [menu, setMenu] = useState(false);
   const [projects, setProjects] = useState([]);
+const [profileImage, setProfileImage] = useState('');
   const [visits, setVisits] = useState(0);
   const [admin, setAdmin] = useState(location.pathname === '/admin');
   const [session, setSession] = useState(null);
@@ -117,27 +118,56 @@ function App() {
 
   const t = content[lang];
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    const n = Number(localStorage.getItem('mh_visits') || 0) + 1;
-    localStorage.setItem('mh_visits', n);
-    setVisits(n);
+ useEffect(() => {
+  document.documentElement.lang = lang;
 
-    try {
-      const saved = JSON.parse(localStorage.getItem('mh_projects') || '[]');
-      setProjects(Array.isArray(saved) ? saved : []);
-    } catch {
-      setProjects([]);
-    }
+  const n = Number(localStorage.getItem('mh_visits') || 0) + 1;
+  localStorage.setItem('mh_visits', n);
+  setVisits(n);
 
-    if (supabase) {
-      supabase.auth.getSession().then(({ data }) => setSession(data.session));
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+  if (supabase) {
+    // Load portfolio projects
+    supabase
+      .from('portfolio_projects')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Projects load error:', error.message);
+          return;
+        }
+        setProjects(data || []);
+      });
+
+    // Load profile image
+    supabase
+      .from('site_settings')
+      .select('profile_image_url')
+      .eq('id', 1)
+      .single()
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Profile image load error:', error.message);
+          return;
+        }
+        setProfileImage(data?.profile_image_url || '');
+      });
+
+    // Admin login session
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+    });
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, currentSession) => {
         setSession(currentSession);
       });
-      return () => subscription.unsubscribe();
-    }
-  }, []);
+
+    return () => subscription.unsubscribe();
+  } else {
+    setProjects([]);
+  }
+}, []);
 
   useEffect(() => {
     const onPop = () => setAdmin(location.pathname === '/admin');
@@ -157,10 +187,54 @@ function App() {
     window.scrollTo(0, 0);
   };
 
-  const saveProjects = (items) => {
-    setProjects(items);
-    localStorage.setItem('mh_projects', JSON.stringify(items));
-  };
+const saveProjects = async (items) => {
+  if (!supabase) return;
+
+  const oldIds = projects.map((p) => p.id);
+  const newIds = items.map((p) => p.id);
+
+  const deletedIds = oldIds.filter((id) => !newIds.includes(id));
+  const addedItems = items.filter((p) => !oldIds.includes(p.id));
+
+  if (deletedIds.length > 0) {
+    const { error } = await supabase
+      .from('portfolio_projects')
+      .delete()
+      .in('id', deletedIds);
+
+    if (error) {
+      alert('ডিলিট করা যায়নি: ' + error.message);
+      return;
+    }
+  }
+
+  if (addedItems.length > 0) {
+    const { error } = await supabase
+      .from('portfolio_projects')
+      .insert(addedItems.map(({ title, url, type }) => ({
+        title,
+        url,
+        type: type || 'image'
+      })));
+
+    if (error) {
+      alert('প্রজেক্ট সেভ হয়নি: ' + error.message);
+      return;
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('portfolio_projects')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  setProjects(data || []);
+};
 
   const signIn = async (event) => {
     event.preventDefault();
@@ -254,6 +328,21 @@ function App() {
   ...projects,
   { id: Date.now(), title, url, type }
 ])}              onDeleteProject={(id) => saveProjects(projects.filter((project) => project.id !== id))}
+onSaveProfileImage={async (url) => {
+  const { error } = await supabase
+    .from('site_settings')
+    .update({
+      profile_image_url: url,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', 1);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  setProfileImage(url);
+}}
             />
           )}
         </main>
@@ -325,7 +414,7 @@ function App() {
               <div className="portrait-frame">
                <div className="portrait-placeholder">
   <img
-    src={localStorage.getItem("mh_profile_image") || ""}
+   src={profileImage || ""}
     alt="Mahbub Hussain"
     style={{
       width: "100%",

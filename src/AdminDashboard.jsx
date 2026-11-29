@@ -16,8 +16,7 @@ function detectLinkType(value) {
   if (/\.(mp4|webm|mov|m4v)(\?.*)?$/.test(link)) return "video";
   return "image";
 }
-
-export default function AdminDashboard({ visits = 0, projects = [], onSignOut = () => {}, onAddProject = () => {}, onDeleteProject = () => {} }) {
+export default function AdminDashboard({ visits = 0, projects = [], onSignOut = () => {}, onAddProject = () => {}, onDeleteProject = () => {}, onSaveProfileImage = async () => {} }) {
   const [active, setActive] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -111,8 +110,7 @@ const uploadProfilePhoto = async () => {
     }
 
     setProfileImage(result.secure_url);
-    localStorage.setItem("mh_profile_image", result.secure_url);
-    setProfileFile(null);
+    await onSaveProfileImage(result.secure_url);    setProfileFile(null);
 
     alert("Profile Photo uploaded successfully!");
   } catch (err) {
