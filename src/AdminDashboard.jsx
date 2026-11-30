@@ -20,10 +20,13 @@ export default function AdminDashboard({ visits = 0, projects = [], onSignOut = 
   const [active, setActive] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [title, setTitle] = useState("");
+const [category, setCategory] = useState("Motion Graphics");
+const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState("upload");
   const [file, setFile] = useState(null);
+const [thumbnailFile, setThumbnailFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 const [profileFile, setProfileFile] = useState(null);
@@ -39,14 +42,28 @@ const [profileUploading, setProfileUploading] = useState(false);
   const sectionTitle = { Overview: "Dashboard Overview", Profile: "Profile Management", Portfolio: "Portfolio Management", Skills: "Skills Management", Services: "Services Management", Contact: "Contact Information", Settings: "Website Settings" };
 
   const resetForm = () => {
-    setTitle(""); setUrl(""); setFile(null); setError("");
-    const input = document.getElementById("mh-upload-file");
+   setTitle("");
+setUrl("");
+setFile(null);
+setThumbnailFile(null);
+
+const thumbnailInput = document.getElementById("mh-thumbnail-file");
+if (thumbnailInput) thumbnailInput.value = "";
+setCategory("Motion Graphics");
+setDescription("");
+setError("");    const input = document.getElementById("mh-upload-file");
     if (input) input.value = "";
   };
 
   const addLink = () => {
     if (!title.trim() || !url.trim()) return setError("প্রজেক্টের নাম এবং লিংক—দুটিই লিখুন।");
-    onAddProject(title.trim(), url.trim(), detectLinkType(url));
+    onAddProject(
+  title.trim(),
+  url.trim(),
+  detectLinkType(url),
+  category,
+  description.trim()
+);
     resetForm();
   };
 
@@ -60,7 +77,16 @@ const [profileUploading, setProfileUploading] = useState(false);
     if (file.size > limit) return setError(isVideo ? "ভিডিওর সর্বোচ্চ সাইজ ১০০ MB।" : "ছবির সর্বোচ্চ সাইজ ১৫ MB।");
     setUploading(true); setError("");
     try {
-      const resourceType = isVideo ? "video" : "image";
+if (thumbnailFile) {
+  if (!thumbnailFile.type.startsWith("image/")) {
+    throw new Error("Thumbnail হিসেবে একটি ছবি নির্বাচন করুন।");
+  }
+
+  if (thumbnailFile.size > 15 * 1024 * 1024) {
+    throw new Error("Thumbnail ছবির সর্বোচ্চ সাইজ ১৫ MB।");
+  }
+}      
+const resourceType = isVideo ? "video" : "image";
       const data = new FormData();
       data.append("file", file);
       data.append("upload_preset", UPLOAD_PRESET);
@@ -68,8 +94,35 @@ const [profileUploading, setProfileUploading] = useState(false);
       const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, { method: "POST", body: data });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "Cloudinary upload failed.");
-      onAddProject(title.trim(), result.secure_url, resourceType);
-      resetForm();
+let thumbnailUrl = "";
+
+if (isVideo && thumbnailFile) {
+  const thumbData = new FormData();
+  thumbData.append("file", thumbnailFile);
+  thumbData.append("upload_preset", UPLOAD_PRESET);
+  thumbData.append("folder", "mh-portfolio-thumbnails");
+
+  const thumbResponse = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+    { method: "POST", body: thumbData }
+  );
+
+  const thumbResult = await thumbResponse.json();
+
+  if (!thumbResponse.ok) {
+    throw new Error(thumbResult.error?.message || "Thumbnail upload failed.");
+  }
+
+  thumbnailUrl = thumbResult.secure_url;
+}
+     onAddProject(
+  title.trim(),
+  result.secure_url,
+  resourceType,
+  category,
+  description.trim(),
+  thumbnailUrl
+);      resetForm();
     } catch (err) {
       setError(err.message || "আপলোড করা যায়নি। আবার চেষ্টা করুন।");
     } finally { setUploading(false); }
@@ -181,8 +234,46 @@ const filtered = projects.filter(p => (p.title || "").toLowerCase().includes(sea
 
   {error && <div className="mh-error">{error}</div>}
 </section>}
-        {active==="Portfolio"&&<section className="mh-panel"><h3><Images size={17}/> Add Portfolio Project</h3><p>কম্পিউটার থেকে সরাসরি ছবি/ভিডিও আপলোড করুন অথবা মিডিয়ার লিংক যোগ করুন।</p><label className="mh-label">Project Title</label><input className="mh-field" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Enter project title"/><div className="mh-tabs"><button className={`mh-tab ${mode==="upload"?"active":""}`} onClick={()=>{setMode("upload");setError("");}}><UploadCloud size={15}/> Direct Upload</button><button className={`mh-tab ${mode==="link"?"active":""}`} onClick={()=>{setMode("link");setError("");}}><LinkIcon size={15}/> Paste Link</button></div>
-          {mode==="upload"?<><label className="mh-label">Select Image or Video</label><input id="mh-upload-file" className="mh-field" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" onChange={e=>setFile(e.target.files?.[0]||null)}/><div className="mh-help">ছবি: সর্বোচ্চ ১৫ MB · ভিডিও: সর্বোচ্চ ১০০ MB · JPG, PNG, WEBP, MP4, MOV, WEBM</div>{file&&<div className="mh-muted">Selected: {file.name} ({(file.size/1048576).toFixed(2)} MB)</div>}<button className="mh-primary" onClick={uploadFile} disabled={uploading}>{uploading?<><Loader2 size={16}/> Uploading...</>:<><UploadCloud size={16}/> Upload & Add Project</>}</button></>:<><label className="mh-label">Image / Video / YouTube / Facebook URL</label><input className="mh-field" value={url} onChange={e=>setUrl(e.target.value)} placeholder="Paste your media link here"/><div className="mh-help">YouTube ও সমর্থিত Facebook লিংক Embed হিসেবে দেখানোর জন্য মূল Portfolio display-ও আপডেট করতে হবে।</div><button className="mh-primary" onClick={addLink}><Plus size={16}/> Add Link Project</button></>}
+        {active==="Portfolio"&&<section className="mh-panel"><h3><Images size={17}/> Add Portfolio Project</h3><p>কম্পিউটার থেকে সরাসরি ছবি/ভিডিও আপলোড করুন অথবা মিডিয়ার লিংক যোগ করুন।</p><label className="mh-label">Project Title</label><input className="mh-field" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Enter project title"/> <label className="mh-label">Project Category</label>
+<select
+  className="mh-field"
+  value={category}
+  onChange={e => setCategory(e.target.value)}
+>
+  <option value="Motion Graphics">Motion Graphics</option>
+  <option value="Marketing Video">Marketing Video</option>
+  <option value="Graphic Design">Graphic Design</option>
+  <option value="Other">Other</option>
+</select>
+
+<label className="mh-label">Project Description</label>
+<textarea
+  className="mh-field"
+  rows="3"
+  value={description}
+  onChange={e => setDescription(e.target.value)}
+  placeholder="Write a short description of this project..."
+/><div className="mh-tabs"><button className={`mh-tab ${mode==="upload"?"active":""}`} onClick={()=>{setMode("upload");setError("");}}><UploadCloud size={15}/> Direct Upload</button><button className={`mh-tab ${mode==="link"?"active":""}`} onClick={()=>{setMode("link");setError("");}}><LinkIcon size={15}/> Paste Link</button></div>
+          {mode==="upload"?<><label className="mh-label">Select Image or Video</label><input id="mh-upload-file" className="mh-field" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" onChange={e=>setFile(e.target.files?.[0]||null)}/><div className="mh-help">ছবি: সর্বোচ্চ ১৫ MB · ভিডিও: সর্বোচ্চ ১০০ MB · JPG, PNG, WEBP, MP4, MOV, WEBM</div>{file&&<div className="mh-muted">Selected: {file.name} ({(file.size/1048576).toFixed(2)} MB)</div>}
+{file?.type.startsWith("video/") && (
+  <>
+    <label className="mh-label">Video Thumbnail (Optional)</label>
+    <input
+      id="mh-thumbnail-file"
+      className="mh-field"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      onChange={e => setThumbnailFile(e.target.files?.[0] || null)}
+    />
+    <div className="mh-help">
+      ভিডিওর জন্য আলাদা Thumbnail ছবি নির্বাচন করুন। সর্বোচ্চ ১৫ MB।
+    </div>
+    {thumbnailFile && (
+      <div className="mh-muted">Thumbnail: {thumbnailFile.name}</div>
+    )}
+  </>
+)}
+<button className="mh-primary" onClick={uploadFile} disabled={uploading}>{uploading?<><Loader2 size={16}/> Uploading...</>:<><UploadCloud size={16}/> Upload & Add Project</>}</button></>:<><label className="mh-label">Image / Video / YouTube / Facebook URL</label><input className="mh-field" value={url} onChange={e=>setUrl(e.target.value)} placeholder="Paste your media link here"/><div className="mh-help">YouTube ও সমর্থিত Facebook লিংক Embed হিসেবে দেখানোর জন্য মূল Portfolio display-ও আপডেট করতে হবে।</div><button className="mh-primary" onClick={addLink}><Plus size={16}/> Add Link Project</button></>}
           {error&&<div className="mh-error">{error}</div>}<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginTop:28,marginBottom:12,flexWrap:"wrap"}}><h3 style={{margin:0}}>Your Projects ({projects.length})</h3><div style={{position:"relative"}}><Search size={14} style={{position:"absolute",left:10,top:12,color:"#888"}}/><input className="mh-field" style={{margin:0,paddingLeft:30,width:160}} placeholder="Search..." value={search} onChange={e=>setSearch(e.target.value)}/></div></div>
           {filtered.length===0?<div className="mh-empty"><ImageIcon size={25}/><p>No portfolio projects found.</p></div>:filtered.map((p,i)=><div className="mh-project" key={p.id||i}><div style={{minWidth:0}}><div className="mh-project-name">{p.title||"Untitled Project"}</div><div className="mh-project-url">{p.url}</div></div><button className="mh-delete" onClick={()=>onDeleteProject(p.id)} title="Delete project"><Trash2 size={16}/></button></div>)}
         </section>}

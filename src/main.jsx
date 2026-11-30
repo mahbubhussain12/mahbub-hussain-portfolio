@@ -106,7 +106,23 @@ function App() {
   const [dark, setDark] = useState(true);
   const [menu, setMenu] = useState(false);
   const [projects, setProjects] = useState([]);
+const [selectedCategory, setSelectedCategory] = useState("All");
 const [profileImage, setProfileImage] = useState('');
+const categories = [
+  "All",
+  ...new Set(
+    projects
+      .map(project => project.category || "Other")
+      .filter(Boolean)
+  )
+];
+
+const filteredProjects =
+  selectedCategory === "All"
+    ? projects
+    : projects.filter(
+        project => (project.category || "Other") === selectedCategory
+      );
   const [visits, setVisits] = useState(0);
   const [admin, setAdmin] = useState(location.pathname === '/admin');
   const [session, setSession] = useState(null);
@@ -211,12 +227,14 @@ const saveProjects = async (items) => {
   if (addedItems.length > 0) {
     const { error } = await supabase
       .from('portfolio_projects')
-      .insert(addedItems.map(({ title, url, type }) => ({
-        title,
-        url,
-        type: type || 'image'
-      })));
-
+   .insert(addedItems.map(({ title, url, type, category, description, thumbnail_url }) => ({
+  title,
+  url,
+  type: type || 'image',
+  category: category || 'Other',
+  description: description || '',
+  thumbnail_url: thumbnail_url || ''
+})));
     if (error) {
       alert('প্রজেক্ট সেভ হয়নি: ' + error.message);
       return;
@@ -324,10 +342,19 @@ const saveProjects = async (items) => {
                 await supabase?.auth.signOut();
                 setSession(null);
               }}
-              onAddProject={(title, url, type = "image") => saveProjects([
+onAddProject={(title, url, type = "image", category = "Other", description = "", thumbnailUrl = "") => saveProjects([
   ...projects,
-  { id: Date.now(), title, url, type }
-])}              onDeleteProject={(id) => saveProjects(projects.filter((project) => project.id !== id))}
+  {
+    id: Date.now(),
+    title,
+    url,
+    type,
+    category,
+    description,
+    thumbnail_url: thumbnailUrl
+  }
+])}
+            onDeleteProject={(id) => saveProjects(projects.filter((project) => project.id !== id))}
 onSaveProfileImage={async (url) => {
   const { error } = await supabase
     .from('site_settings')
@@ -507,58 +534,102 @@ onSaveProfileImage={async (url) => {
           </div>
         </section>
 
-        <section className="section portfolio" id="portfolio">
-          <div className="section-kicker">04 / {t.portfolioTag}</div>
-          <div className="section-heading">
-            <h2 className="section-title">{t.portfolioTitle}<span className="gold-dot">.</span></h2>
-            <p className="muted">{t.portfolioText}</p>
-          </div>
-{projects.length > 0 ? (
-  <div className="portfolio-grid">
-    {projects.map((project) => (
-      <a
-        className="portfolio-card"
-        key={project.id}
-        href={project.url}
-        target="_blank"
-        rel="noreferrer"
+     
+<section className="section portfolio" id="portfolio">
+  <div className="section-kicker">04 / {t.portfolioTag}</div>
+
+  <div className="section-heading">
+    <h2 className="section-title">
+      {t.portfolioTitle}<span className="gold-dot">.</span>
+    </h2>
+    <p className="muted">{t.portfolioText}</p>
+  </div>
+
+  <div className="portfolio-filters">
+    {categories.map((cat) => (
+      <button
+        key={cat}
+        className={`portfolio-filter ${selectedCategory === cat ? "active" : ""}`}
+        onClick={() => setSelectedCategory(cat)}
       >
-        <div className="portfolio-image">
-          {project.type === "video" ? (
-            <video
-              src={project.url}
-              controls
-              preload="metadata"
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          ) : project.type === "youtube" ? (
-            <iframe
-              src={`https://www.youtube.com/embed/${project.url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/))([^&?/]+)/)?.[1] || ""}`}
-              title={project.title}
-              allowFullScreen
-              style={{ width: "100%", height: "100%", border: 0 }}
-            />
-          ) : project.type === "facebook" ? (
-            <div className="portfolio-link-preview">
-              <Facebook size={35} />
-              <span>View Facebook Project</span>
-            </div>
-          ) : (
-            <img src={project.url} alt={project.title} />
-          )}
-          <span><Eye /></span>
-        </div>
-        <h3>{project.title}</h3>
-      </a>
+        {cat}
+      </button>
     ))}
   </div>
-) : (
-  <div className="empty-portfolio">
-    <div className="empty-icon"><Play /></div>
-    <p>YOUR CREATIVE WORK WILL APPEAR HERE</p>
-    <span>Portfolio gallery is ready for your first project.</span>
-  </div>
-)}
+
+  {filteredProjects.length > 0 ? (
+    <div className="portfolio-grid">
+      {filteredProjects.map((project) => (
+        <div className="portfolio-card" key={project.id}>
+          <div className="portfolio-image">
+            {project.type === "video" ? (
+              <video
+                src={project.url}
+poster={project.thumbnail_url || undefined}
+                controls
+                preload="metadata"
+                playsInline
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover"
+                }}
+              />
+            ) : project.type === "youtube" ? (
+              <iframe
+                src={`https://www.youtube.com/embed/${project.url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/))([^&?/]+)/)?.[1] || ""}`}
+                title={project.title}
+                allowFullScreen
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  border: 0
+                }}
+              />
+            ) : project.type === "facebook" ? (
+              <div className="portfolio-link-preview">
+                <Facebook size={35} />
+                <span>View Facebook Project</span>
+                <a href={project.url} target="_blank" rel="noreferrer">
+                  Open Project
+                </a>
+              </div>
+            ) : (
+              <a href={project.url} target="_blank" rel="noreferrer">
+                <img src={project.url} alt={project.title} />
+              </a>
+            )}
+          </div>
+
+          <div className="portfolio-card-info">
+            <span className="portfolio-category">
+              {project.category || "Other"}
+            </span>
+
+            <h3>{project.title}</h3>
+
+            {project.description && (
+              <p>{project.description}</p>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="empty-portfolio">
+      <div className="empty-icon"><Play /></div>
+      <p>
+        {projects.length > 0
+          ? "NO PROJECTS IN THIS CATEGORY"
+          : "YOUR CREATIVE WORK WILL APPEAR HERE"}
+      </p>
+      <span>
+        {projects.length > 0
+          ? "Try selecting another category."
+          : "Portfolio gallery is ready for your first project."}
+      </span>
+    </div>
+  )}
 </section>
         <section className="section contact" id="contact">
           <div className="section-kicker">05 / {t.contactTag}</div>
