@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CardGhor | বাংলা নিউজ ফটোকার্ড স্টুডিও</title>
+<meta name="description" content="বাংলা নিউজ ফটোকার্ড তৈরির ফ্রি টুল">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="mark">C</div><b>CardGhor</b><span>প্রফেশনাল ফটোকার্ড তৈরির টুল</span></header>
+<!-- নামাজের বার্তা: নিচের লেখাগুলো বদলালেই ওয়েবসাইটে বদলে যাবে -->
+<aside class="notice" aria-label="নামাজের বার্তা">
+  <div class="notice-in">
+    <h2>দুনিয়ার ব্যস্ততায় নামাজ ভুলে যাবেন না।</h2>
+    <p>সব ব্যস্ততার মাঝেও পাঁচ ওয়াক্ত নামাজ আদায় করুন। আল্লাহর সঙ্গে সম্পর্ক দৃঢ় করুন।</p>
+    <p class="notice-end">নামাজ হোক জীবনের সবচেয়ে গুরুত্বপূর্ণ অভ্যাস।</p>
+  </div>
+</aside>
+<main>
+<div class="stage">
+ <div class="frame"><canvas id="cv" width="1080" height="1080" aria-label="ফটোকার্ডের লাইভ প্রিভিউ"></canvas></div>
+ <p class="hint">কার্ডের ওপর ছবি টেনে সরান, মাউস হুইলে জুম করুন</p>
+ <div class="dl"><button class="btn-p" id="dpng">PNG ডাউনলোড</button><button class="btn-s" id="djpg">JPG ডাউনলোড</button></div>
+</div>
+<div class="panel">
+ <div class="tabs" role="tablist">
+  <button role="tab" data-t="t1" aria-selected="true">ছবি</button>
+  <button role="tab" data-t="t2" aria-selected="false">লেখা</button>
+  <button role="tab" data-t="t3" aria-selected="false">ডিজাইন</button>
+  <button role="tab" data-t="t4" aria-selected="false">পোর্টাল</button>
+ </div>
+
+ <section id="t1">
+  <label class="drop" for="imgf"><strong>নিউজের ছবি যোগ করুন</strong><small>গ্যালারি বা ক্যামেরা থেকে PNG/JPG বাছুন</small><input type="file" id="imgf" accept="image/*"></label>
+  <label for="zoom">জুম</label><input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+  <label for="px">ডানে – বামে</label><input type="range" id="px" min="-1" max="1" step="0.01" value="0">
+  <label for="py">উপরে – নিচে</label><input type="range" id="py" min="-1" max="1" step="0.01" value="0">
+  <p style="margin-top:16px"><button class="btn-g" id="rst">ছবির অবস্থান রিসেট</button></p>
+ </section>
+
+ <section id="t2" hidden>
+  <label for="head">হেডলাইন</label>
+  <textarea id="head" placeholder="এখানে নিউজের শিরোনাম লিখুন"></textarea>
+  <p class="note" id="cnt"></p>
+  <label for="news">পুরো সংবাদ (ঐচ্ছিক)</label>
+  <textarea id="news" placeholder="সংবাদ পেস্ট করুন, এখান থেকে হেডলাইনের প্রস্তাব পাবেন"></textarea>
+  <p style="margin-top:10px"><button class="btn-g" id="sug">হেডলাইনের প্রস্তাব দেখান</button></p>
+  <div class="suggest" id="sugl"></div>
+  <div class="row">
+   <div><label for="dt">তারিখ</label><input type="date" id="dt"></div>
+   <div><label for="tm">সময়</label><input type="time" id="tm"></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="sd" checked>কার্ডে তারিখ ও সময় দেখান</label>
+ </section>
+
+ <section id="t3" hidden>
+  <label>টেমপ্লেট</label>
+  <div class="tp" id="tp">
+   <button data-v="ed" aria-pressed="true"><span class="th"><i style="top:0;height:10px;background:#101826"></i><i style="top:36px;height:10px;background:#c8102e"></i></span>এডিটোরিয়াল</button>
+   <button data-v="ov" aria-pressed="false"><span class="th" style="background:linear-gradient(#8a93a3,#101826)"><i style="top:0;height:8px;background:#101826"></i></span>ফুল ছবি</button>
+   <button data-v="br" aria-pressed="false"><span class="th"><i style="top:28px;height:18px;background:#101826"></i><i style="top:4px;left:4px;width:16px;height:8px;background:#c8102e"></i></span>ব্রেকিং</button>
+  </div>
+  <label>কার্ডের সাইজ</label>
+  <select id="size"><option value="1080x1080">১০৮০ × ১০৮০ (স্কয়ার)</option><option value="1080x1350">১০৮০ × ১৩৫০ (পোর্ট্রেট)</option><option value="1200x630">১২০০ × ৬৩০ (ফেসবুক শেয়ার)</option><option value="1080x1920">১০৮০ × ১৯২০ (স্টোরি)</option></select>
+  <label>অ্যাকসেন্ট রঙ</label>
+  <div class="sw" id="sw"></div>
+  <label for="fs">হেডলাইনের সাইজ (অটো ফিটের ওপর সর্বোচ্চ)</label>
+  <input type="range" id="fs" min="0.6" max="1.2" step="0.01" value="1">
+ </section>
+
+ <section id="t4" hidden>
+  <p class="note" style="margin-top:0">একবার সেভ করলে পরের বার নিজে থেকেই লোড হবে।</p>
+  <label for="pn">পোর্টালের নাম</label><input type="text" id="pn" placeholder="যেমন: আপনার পোর্টালের নাম">
+  <label for="fb">ফেসবুক পেজের লিংক</label><input type="text" id="fb" placeholder="facebook.com/yourpage">
+  <label>পোর্টালের লোগো</label>
+  <div style="display:flex;gap:14px;align-items:center"><img class="logo-prev" id="lp" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><label class="btn-g" for="lgf" style="margin:0;display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border-radius:10px;cursor:pointer">লোগো বাছুন</label><input type="file" id="lgf" accept="image/*" hidden></div>
+  <p style="margin-top:20px"><button class="btn-p" id="save">প্রোফাইল সেভ করুন</button></p>
+ </section>
+</div>
+</main>
+<footer class="credit"><span>CardGhor</span><span aria-hidden="true">·</span><span>Made with care by Mahbub Hussain</span></footer>
+<script src="script.js"></script>
+</body>
+</html>

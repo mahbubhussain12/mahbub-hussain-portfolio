@@ -460,7 +460,8 @@ onSaveProfileImage={async (url) => {
             </motion.div>
           </div>
           <a href="#about" className="scroll-cue">SCROLL TO EXPLORE <span>↓</span></a>
-        </section>
+
+          </section>
 
         <section className="section about" id="about">
           <div className="section-kicker">01 / {t.aboutTag}</div>
@@ -478,11 +479,16 @@ onSaveProfileImage={async (url) => {
         </section>
 
         <section className="section" id="skills">
-          <div className="section-kicker">02 / {t.skillsTag}</div>
-          <div className="section-heading">
-            <h2 className="section-title">{t.skillsTitle}<span className="gold-dot">.</span></h2>
-            <p className="muted">A practical mix of office, creative, and digital skills.</p>
-          </div>
+  <div className="section-kicker">02 / {t.skillsTag}</div>
+
+  <div className="section-heading">
+    <h2 className="section-title">
+      {t.skillsTitle}<span className="gold-dot">.</span>
+    </h2>
+    <p className="muted">
+      A practical mix of office, creative, and digital skills.
+    </p>
+  </div>
           <div className="skill-grid">
             {skills.map(([name, desc, Icon], index) => (
               <motion.article
@@ -544,7 +550,43 @@ onSaveProfileImage={async (url) => {
     </h2>
     <p className="muted">{t.portfolioText}</p>
   </div>
+<div className="portfolio-grid">
+  <div className="portfolio-card">
+    <div
+      className="portfolio-image"
+      style={{
+        minHeight: "220px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexDirection: "column",
+        gap: "12px",
+        background: "linear-gradient(135deg, #171717, #30220c)"
+      }}
+    >
+      <span style={{ fontSize: "55px" }}>📰</span>
+      <h3 style={{ color: "#d6ad60" }}>CardGhor</h3>
+      <span style={{ color: "#ffffff" }}>
+        বাংলা নিউজ ফটোকার্ড স্টুডিও
+      </span>
+    </div>
 
+    <div className="portfolio-card-info">
+      <span className="portfolio-category">Web Tool</span>
+      <h3>CardGhor – News Photo Card Studio</h3>
+      <p>সহজেই তৈরি করুন আকর্ষণীয় বাংলা নিউজ ফটোকার্ড।</p>
+
+      <a
+        href="/cardghor/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn"
+      >
+        Open CardGhor ↗
+      </a>
+    </div>
+  </div>
+</div>
   <div className="portfolio-filters">
     {categories.map((cat) => (
       <button
