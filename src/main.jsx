@@ -552,25 +552,19 @@ onSaveProfileImage={async (url) => {
   </div>
 <div className="portfolio-grid">
   <div className="portfolio-card">
-    <div
-      className="portfolio-image"
-      style={{
-        minHeight: "220px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "column",
-        gap: "12px",
-        background: "linear-gradient(135deg, #171717, #30220c)"
-      }}
-    >
-      <span style={{ fontSize: "55px" }}>📰</span>
-      <h3 style={{ color: "#d6ad60" }}>CardGhor</h3>
-      <span style={{ color: "#ffffff" }}>
-        বাংলা নিউজ ফটোকার্ড স্টুডিও
-      </span>
-    </div>
-
+  <div className="portfolio-image">
+  <img
+    src="/cardghor/cardghor-thumbnail.png"
+    alt="CardGhor News Photo Card Studio"
+    style={{
+      width: "100%",
+      height: "100%",
+      minHeight: "220px",
+      objectFit: "cover",
+      display: "block"
+    }}
+  />
+</div>
     <div className="portfolio-card-info">
       <span className="portfolio-category">Web Tool</span>
       <h3>CardGhor – News Photo Card Studio</h3>
